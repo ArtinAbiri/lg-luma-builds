@@ -72,9 +72,11 @@ jobs:
             "$IPK" repo.json sha256sums app-icon-large.png description.html
           echo "Published $TAG (latest: $latest)" | tee -a "$GITHUB_STEP_SUMMARY"
 
-      - name: Keep the last 10 releases
+      # By version, not date: every release targets main, so GitHub gives them all the
+      # same createdAt and a date sort could delete the release just created.
+      - name: Keep the 10 newest versions
         run: |
           set -euo pipefail
-          gh release list --limit 100 --json tagName,createdAt \
-            --jq 'sort_by(.createdAt) | reverse | .[10:][] | .tagName' |
+          gh release list --limit 100 --json tagName --jq '.[].tagName' |
+            sort -V -r | tail -n +11 |
             while read -r tag; do gh release delete "$tag" --yes --cleanup-tag; done
